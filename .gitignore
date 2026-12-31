@@ -1,0 +1,13 @@
+# Private: never upload
+settings/
+flights/
+photos/
+places/
+maps/
+FlyWorld/save/
+# Backups, downloads and big files
+old/
+mapper/
+*.onnx
+__pycache__/
+*.pyc

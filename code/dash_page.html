@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Drone dashboard</title><meta name="viewport" content="width=device-width">
+<style>
+/* A house blueprint: solid blue paper, white line work, technical lettering. Mint is only ever a doorway or "go". */
+:root{--paper:#0d2c54;--deep:#081f3e;--sheet:#174278;--sheet2:#1f5291;--line:#3f6ca6;--edge:#7fa6d6;--ink:#f2f7ff;--soft:#b4cbe8;--door:#5fe8b5;--thing:#ffd08a;--land:#ffb224;--cut:#d3362f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--paper);color:var(--ink);font:16px/1.4 Bahnschrift,"DIN Alternate","Barlow","Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;padding:9px 12px;min-width:0}
+button{cursor:pointer}button:hover:enabled{background:var(--sheet2)}button:active:enabled{background:var(--line)}button:disabled{opacity:.42;cursor:default}
+input::placeholder{color:var(--soft);opacity:1}select option{background:var(--sheet)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+a{color:var(--ink);text-underline-offset:3px}p{margin:0}small,.soft{color:var(--soft);font-size:14px}
+h2{font-size:18px;font-weight:600;margin:0 0 10px}
+
+header{display:flex;align-items:center;gap:18px;padding:10px 18px;border-bottom:1px solid var(--line)}
+header svg{flex:none}h1{font-size:22px;font-weight:600;margin:0;white-space:nowrap}
+#s{flex:1;min-width:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#land,#cut{font-weight:700;padding:11px 20px;white-space:nowrap}
+#land{background:var(--land);border-color:var(--land);color:#241500;padding-inline:34px;font-size:18px}#land:hover{background:#ffc557}
+#cut{background:var(--cut);border-color:#ff8d86;color:#fff}#cut:hover{background:#e64a42}
+
+main{display:grid;grid-template-columns:286px minmax(0,1fr) 372px;min-height:0}
+#tools{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+#tabs button{border:0;border-radius:0;background:none;padding:12px 2px;border-bottom:4px solid transparent;color:var(--soft)}
+#tabs button:hover{color:var(--ink)}#tabs [aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab{overflow:auto;padding:16px;flex:1;min-height:0}.tab section+section{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.stack{display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair{display:grid;grid-template-columns:1fr 1fr}.pair>:first-child{border-radius:3px 0 0 3px;border-right:0}.pair>:last-child{border-radius:0 3px 3px 0}
+#pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0 6px}#pad button{padding:7px 2px 8px;line-height:1.2}#pad kbd{font:inherit;font-weight:700;font-size:19px;display:block}#pad button{grid-column:span 2}#pad button:nth-child(n+7){grid-column:span 3}
+#mode{margin-bottom:8px}#mode [aria-checked=true]{background:var(--ink);color:var(--deep);font-weight:700}
+
+#stage{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--deep)}
+.box{background:#7e1f1c;padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.box.warn{background:#6a4a00}
+#hold{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
+#view{position:relative;width:min(100cqw,133.333cqh);aspect-ratio:4/3;overflow:hidden;background:#000}
+#view>img{width:100%;height:100%;display:block}#view.bright>#v{filter:brightness(3) contrast(1.3)}
+#view svg{position:absolute;inset:0;width:100%;height:100%;font-family:inherit}#marks text,.osd text{paint-order:stroke;stroke:#04152ccc;stroke-width:5px;stroke-linejoin:round;font-weight:700}
+#marks g{cursor:pointer}#marks rect{fill:#fff0}#marks g:hover rect{fill:#ffffff22}
+#novid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:var(--deep);padding:24px;font-size:20px}#novid small{font-size:16px;max-width:36ch}
+#deep{position:absolute;right:12px;bottom:12px;width:23%!important;height:auto!important;border:1px solid #fff}
+#under{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}#under p{flex:1;min-width:0;font-size:15px;color:var(--soft)}#rec.on{background:var(--cut);border-color:#ff8d86}
+
+#talk{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#log{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}#log>:first-child{margin-top:auto}
+#log p{max-width:88%;overflow-wrap:anywhere;font-size:17px}#log .you{align-self:flex-end;background:var(--ink);color:var(--deep);padding:8px 13px;border-radius:3px}
+#log .note{color:var(--thing)}
+#plan{border-top:1px solid var(--line);background:var(--sheet);padding:14px 16px}#plan ol{list-style:none;margin:0 0 12px;padding:0 0 0 4px;max-height:30vh;overflow:auto}
+#plan li{position:relative;padding:3px 0 3px 26px}#plan li::before{content:"";position:absolute;left:0;top:7px;width:11px;height:11px;border:2px solid var(--ink);border-radius:50%}#plan li+li::after{content:"";position:absolute;left:6.5px;top:-11px;height:18px;border-left:2px solid var(--ink)}
+#plan .now{font-weight:700}#plan .now::before{background:var(--door);border-color:var(--door)}#plan.live ol{margin-bottom:0}
+#go{background:var(--door);border-color:var(--door);color:#04271b;font-weight:700;font-size:18px;padding:11px 40px}#go:hover{background:#8bf3cd}
+#try{display:flex;gap:6px;flex-wrap:wrap;padding:12px 14px 0}#try button{font-size:14px;padding:6px 10px;border-color:var(--line)}
+#f{display:flex;gap:8px;padding:12px 14px 14px}#f input{flex:1;font-size:18px;background:var(--deep);padding:12px}
+#cov path{fill:var(--door)}
+@media(max-width:1180px){main{grid-template-columns:250px minmax(0,1fr) 320px}.tab{padding:12px}}
+@media(max-width:980px){body{height:auto;display:block}header{position:sticky;top:0;z-index:3;background:var(--paper);flex-wrap:wrap}#s{order:9;flex-basis:100%;white-space:normal}main{display:flex;flex-direction:column}#hold{container-type:inline-size}#view{width:100%}#under{flex-wrap:wrap}#under p{flex-basis:100%}#talk{order:1;border:0;border-top:1px solid var(--line)}#log{height:36vh;flex:none}#tools{order:2;border:0;border-top:1px solid var(--line)}#stage{order:0}}
+</style>
+<header><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#f2f7ff" stroke-width="3"><path d="M1 31h7M29 31h4"/><path d="M8 31V9" stroke="#5fe8b5"/><path d="M8 9a22 22 0 0 1 21 22" stroke-width="1.5" stroke-dasharray="3 3"/></svg>
+<h1>Drone</h1><p id="s" role="status">Starting...</p><a href="/fly">Bert</a><button id="land">Land (Space)</button><button id="cut" title="Makes it drop. Use it if it hits something or won't land.">Cut motors (Esc)</button></header>
+<main id="desk">
+<div id="tools"><div id="tabs" role="tablist"><button role="tab" data-t="fly" aria-selected="true">Fly</button><button role="tab" data-t="skills">Skills</button><button role="tab" data-t="map">Map</button><button role="tab" data-t="setup">Setup</button></div>
+<div class="tab" id="t-fly" role="tabpanel"><section><h2>Fly by hand</h2><button id="takeoff" style="width:100%">Take off</button><div id="pad"></div><small>Each press or key is one short nudge. It takes over from the AI.</small></section>
+<section><h2>Stop the drift</h2><p class="soft" style="margin-bottom:8px">Press the way it slides.</p><div class="two"><button class="trim" data-f="-1">Forward</button><button class="trim" data-f="1">Back</button><button class="trim" data-r="1">Left</button><button class="trim" data-r="-1">Right</button></div><p id="tr" style="margin:10px 0"></p><button id="zero">Clear correction</button></section></div>
+<div class="tab" id="t-skills" role="tabpanel" hidden><section><h2>Skills it learns from</h2><div id="mode" class="pair" role="radiogroup" aria-label="Mode"><button role="radio" data-m="test">Test</button><button role="radio" data-m="run">Run</button></div><small id="mt"></small>
+<div class="stack" style="margin-top:14px"><button data-k="hover">Hold still</button><button data-k="photo">Take a picture</button><button data-k="scan">Scan room</button><span class="pair"><button data-k="goto">Go to</button><select id="gp" aria-label="Place to go to"></select></span><span class="pair"><button data-k="hallway">Hallway run</button><select id="len" aria-label="How far"><option value="2">Short</option><option value="4">Medium</option><option value="7">Long</option></select></span></div></section>
+<section><h2>Crew</h2><div id="crew" class="stack"></div></section><section><h2>What the AI has learned</h2><p id="l1"></p><p id="l2" style="margin-top:8px"></p><div id="l3" class="soft" style="margin-top:8px"></div></section><section id="tl"><h2>How skills have gone</h2><div id="tally"></div></section></div>
+<div class="tab" id="t-map" role="tabpanel" hidden><section id="rm" hidden><h2>Your room from above</h2><svg id="rs" viewBox="-7 -5 11 14.5" role="img" aria-label="Your room from above, with the drone" style="width:100%;background:var(--deep);display:block"><g id="rd"></g><g id="ra" hidden><path d="M0 -.7L.42 .45L0 .2L-.42 .45Z" fill="#ffb224"/></g></svg><p id="rw" style="margin-top:8px"></p></section><section id="auto"><h2>Map this room</h2><div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><svg viewBox="-52 -52 104 104" width="88" height="88" style="flex:none" role="img" aria-label="Filled slices are directions it has seen"><circle r="50" fill="#081f3e" stroke="#7fa6d6" stroke-width="2"/><g id="cov"></g><circle r="4" fill="#f2f7ff"/></svg><p id="mh"></p></div><p id="mp" class="soft" style="margin-bottom:12px"></p><div class="stack"><button data-k="map">Map this spot</button><a id="open3" href="/house" target="_blank" hidden>Open the 3D map</a></div><p id="ms" class="soft" role="status" style="margin:10px 0"></p>
+<form id="sf" class="stack"><input id="sn" autocomplete="off" maxlength="40" list="spots" aria-label="Name of the room to map" placeholder="Name of a new spot"><button>Start new spot</button></form><datalist id="spots"></datalist></section>
+<section><h2>Places</h2><p id="here" style="margin-bottom:10px"></p><form id="pf" class="stack"><input id="pn" autocomplete="off" maxlength="40" list="names" aria-label="Name of this place" placeholder="Name what it sees now"><button>Remember this place</button></form><datalist id="names"></datalist><p class="soft" style="margin:10px 0">Use the same name again to add an angle. 3 to 5 works best.</p><a href="/map">Open my map</a></section></div>
+<div class="tab" id="t-setup" role="tabpanel" hidden><section><h2>Battery</h2><p id="bat" style="margin-bottom:10px"></p><button id="fresh">I put in a full battery</button></section>
+<section><h2>Camera</h2><p id="eye" style="margin-bottom:10px"></p><a id="cal" href="/calibrate">Calibrate camera</a><p id="link" class="soft" style="margin-top:10px"></p></section>
+<section><h2>Steering</h2><div class="stack"><button id="wig">Wiggle test</button><button id="level">Reset level</button><label class="soft">Skills stay within <select id="fence" style="padding:5px"><option value="2">2 feet</option><option value="3">3 feet</option><option value="5">5 feet</option><option value="8">8 feet</option></select></label></div><p class="soft" style="margin-top:10px">Reset level only while it sits flat and still.</p></section>
+<section><a href="/old">Open the old dashboard</a></section></div></div>
+
+<div id="stage"><div class="box" id="crash" hidden><span><b>It crashed and the motors are off.</b> Check the propellers, clear any hair and set it flat.</span><button id="checked">I checked it</button></div><div class="box warn" id="lock" hidden>Takeoff is locked. Close this, take the propellers off and run RUN MOTOR TEST.</div><div class="box warn" id="stale" hidden>There's an update on this laptop. Land, close the black window, then open RUN DASHBOARD again.</div>
+<div id="hold"><div id="view"><img id="v" src="/video" alt="Live drone camera"><svg id="marks" viewBox="0 0 640 480"></svg>
+<svg class="osd" viewBox="0 0 640 480" style="pointer-events:none"><g id="osd" hidden><svg x="190" y="0" width="260" height="46" viewBox="-130 0 260 46"><g id="tape"></g></svg><path d="M320 40l-7 10h14z" fill="#fff"/><text id="xy" x="16" y="464" fill="#fff" font-size="17"></text><text id="time" x="624" y="30" fill="#fff" font-size="22" text-anchor="end"></text></g></svg>
+<img id="deep" alt="How far away things are: dark is far, bright is close" hidden><div id="novid"><svg width="110" height="110" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="#7fa6d6" stroke-width="1.6"><path d="M1 31h7M29 31h4"/><path d="M8 31V9M8 9a22 22 0 0 1 21 22" stroke-dasharray="2 2"/></svg><span id="nv">Looking for the drone...</span><small id="nv2"></small></div></div></div>
+<div id="under"><p id="tip"></p><button id="photo">Photo</button><button id="rec">Record</button><button id="bright" aria-pressed="false">Brighten</button></div></div>
+
+<div id="talk"><div id="log" role="log" aria-live="polite"></div><div id="plan" hidden><h2 id="ph"></h2><ol id="steps"></ol><div id="yn"><button id="go">Go</button> <button id="no">Cancel</button></div></div>
+<div id="try"></div><form id="f"><input id="t" autocomplete="off" maxlength="400" aria-label="Tell the drone what to do" placeholder="Tell it what to do"><button>Send</button></form></div></main>
+<script>
+const $=i=>document.getElementById(i),all=q=>document.querySelectorAll(q),set=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};let since=0,voice=false,busy=false,miss=0,down=false,trim=[0,0],marks=[];
+async function post(u,b){try{const d=await(await fetch(u,{method:'POST',headers:{'X-Drone':'1'},body:JSON.stringify(b||{})})).json();if(d.error)line(d.error,'note');return d}catch{line('Lost the drone program.','note');return{error:1}}}
+function line(t,w){const l=$('log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<80,p=document.createElement('p');p.className=w;p.textContent=t;l.append(p);if(end||w==='you')l.scrollTop=1e9}
+const land=()=>post('/land'),cut=()=>post('/cut'),say=t=>post('/agent/say',{text:t});
+$('land').onclick=land;$('cut').onclick=cut;$('go').onclick=()=>post('/agent/go');$('no').onclick=()=>post('/agent/cancel');$('checked').onclick=()=>post('/checked').then(slow);
+$('f').onsubmit=e=>{e.preventDefault();const t=$('t').value.trim();if(t){$('t').value='';say(t)}};
+for(const b of all('#tabs button'))b.onclick=()=>{for(const o of all('#tabs button')){o.setAttribute('aria-selected',o===b);$('t-'+o.dataset.t).hidden=o!==b}};
+$('tabs').onkeydown=e=>{const n={ArrowRight:'nextElementSibling',ArrowLeft:'previousElementSibling'}[e.key],o=n&&e.target[n];if(o){o.focus();o.click()}};
+const pads=[['turn_left','Turn','q'],['forward','Forward','w'],['turn_right','Turn','e'],['left','Left','a'],['back','Back','s'],['right','Right','d'],['up','Up','r'],['down','Down','f']],nudge=k=>post('/run',{steps:[{do:k,seconds:.4}]});
+for(const[k,n,key]of pads){const b=document.createElement('button');b.className='move';b.setAttribute('aria-label',k.replace('_',' '));b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+(k==='turn_left'?'\u21ba ':'')+n+(k==='turn_right'?' \u21bb':'');b.onclick=()=>nudge(k);$('pad').append(b)}
+$('takeoff').onclick=()=>post('/run',{steps:[{do:'takeoff'}]});$('photo').onclick=()=>post('/photo').then(d=>d.error||line('Photo saved.','agent'));$('rec').onclick=()=>post('/record');
+$('bright').onclick=()=>$('bright').setAttribute('aria-pressed',$('view').classList.toggle('bright'));$('fresh').onclick=()=>post('/fresh').then(slow);$('wig').onclick=()=>post('/wiggle');$('level').onclick=()=>post('/level');
+$('fence').onchange=()=>post('/fence',{feet:+$('fence').value});for(const b of all('[data-m]'))b.onclick=()=>post('/mode',{mode:b.dataset.m}).then(slow);
+for(const b of all('[data-k]'))b.onclick=()=>post('/skill',{kind:b.dataset.k,place:$('gp').value,pushes:+$('len').value}).then(d=>d.error||line('Doing it: '+d.name+'.','agent'));
+const setTrim=(r,f)=>{trim=[r,f];return post('/trim',{right:r,forward:f}).then(slow)};$('zero').onclick=()=>setTrim(0,0);for(const b of all('.trim'))b.onclick=()=>setTrim(trim[0]+.03*(b.dataset.r||0),trim[1]+.03*(b.dataset.f||0));
+$('sf').onsubmit=async e=>{e.preventDefault();const d=await post('/spot',{name:$('sn').value});if(!d.error){$('sn').value='';line('Now mapping: '+d.name+'.','agent');slow()}};
+$('pf').onsubmit=async e=>{e.preventDefault();const n=$('pn').value.trim();if(!n)return;const d=await post('/remember',{name:n});if(!d.error)line('Saved. '+d.name+' now has '+d.photos+(d.photos===1?' view.':' views.'),'agent')};
+addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();return cut()}const typing=/INPUT|SELECT/.test(e.target.tagName);if(e.key===' '&&!typing){e.preventDefault();return land()}if(typing||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const p=pads.find(p=>p[2]===e.key.toLowerCase());if(p&&down)nudge(p[0])});
+// Click a box on the video to send the drone there. Boxes redraw a few times a second, so go by position, not element.
+$('marks').onpointerdown=e=>{const r=$('view').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,hit=marks.filter(m=>x>m.l&&x<m.r&&y>m.t&&y<m.b).sort((a,b)=>(a.r-a.l)*(a.b-a.t)-(b.r-b.l)*(b.b-b.t))[0];if(hit)say(hit.order)};
+const safe=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let kept=[],keptAt=0;
+function draw(d){let doors=d.doors.filter(g=>g.sure>=.38).slice(0,2);if(doors.length){kept=doors;keptAt=Date.now()}else if(d.seeing&&Date.now()-keptAt<900)doors=kept;const two=doors.length>1;
+marks=doors.map(g=>({l:g.left,r:g.right,t:.08,b:.99,door:1,label:'Doorway'+(g.feet?', '+Math.round(g.feet)+' ft':''),order:'Go through the '+(two?(g.left<doors.find(o=>o!==g).left?'left ':'right '):'')+'door'+(down?'':' and land')}));
+marks.push(...d.things.filter(g=>g.name!=='refrigerator'||g.sure>.6).map(g=>({l:g.left,r:g.right,t:g.top,b:g.bottom,label:g.name[0].toUpperCase()+g.name.slice(1),order:/^(person|dog|cat)$/.test(g.name)?'Follow the '+(g.name==='cat'?'dog':g.name):'Go to the '+g.name})));
+const h=marks.map(m=>{const x=m.l*640,y=m.t*480,w=(m.r-m.l)*640,k=(m.b-m.t)*480,c=m.door?'#5fe8b5':'#ffd08a',n=Math.min(26,w/3,k/3);
+return '<g><title>'+safe(m.order)+'</title><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+k+'"/><path fill="none" stroke="'+c+'" stroke-width="'+(m.door?5:3)+'" d="'+(m.door?'M'+x+' '+(y+k)+'V'+y+'H'+(x+w)+'V'+(y+k):'M'+x+' '+(y+n)+'V'+y+'h'+n+'M'+(x+w-n)+' '+y+'h'+n+'v'+n+'M'+(x+w)+' '+(y+k-n)+'v'+n+'h'+-n+'M'+(x+n)+' '+(y+k)+'h'+-n+'v'+-n)+'"/><text x="'+Math.max(4,Math.min(x+9,520))+'" y="'+Math.max(66,y+24)+'" fill="'+c+'" font-size="20">'+safe(m.label)+'</text></g>'}).join('');if($('marks').dataset.h!==h){$('marks').dataset.h=h;$('marks').innerHTML=h}}
+let chips='';function tryThese(l){const k=l.join('|');if(k===chips)return;chips=k;$('try').replaceChildren(...l.map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>say(t);return b}),voiceButton)}
+const voiceButton=document.createElement('button');voiceButton.type='button';voiceButton.textContent='Voice off';voiceButton.setAttribute('aria-pressed',false);voiceButton.style.marginLeft='auto';voiceButton.onclick=()=>{voice=!voice;voiceButton.textContent=voice?'Voice on':'Voice off';voiceButton.setAttribute('aria-pressed',voice)};
+async function tick(){if(busy)return;busy=true;try{const d=await(await fetch('/agent/status?since='+since)).json(),first=!since;miss=0;down=d.state!=='ground';
+for(const x of d.lines){since=Math.max(since,x.id);line(x.text,x.who);if(voice&&!first&&x.who==='agent'&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(x.text))}
+set('s',!d.joined?'Not connected':!d.fps?'Waiting for video':d.state==='flying'?(d.mine?'AI flying':'Flying')+(d.now?': '+d.now:''):d.state==='landing'?'Landing':'On the ground, ready');
+$('novid').hidden=!!(d.joined&&d.fps);set('nv',d.joined?'Waiting for video':'Not on the drone\u2019s Wi-Fi');set('nv2',d.joined?'If nothing shows in 10 seconds, turn the drone off and on.':'Turn the drone on, then connect this laptop to WIFI_8K__...');
+set('tip',d.trouble?d.trouble:d.fps&&!d.seeing?'The AI\'s sight is waking up...':d.dark&&d.fps?'Too dark (light '+d.light+', needs 55). Turn on more lights.':d.speed>600?'This laptop is busy, so the AI is seeing slowly. Close other programs.':d.state!=='flying'&&d.note?d.note:d.fps?(d.room&&d.room.words)||'Click a box to send it there.':'');
+$('crash').hidden=!d.crashed;$('lock').hidden=d.unlocked;const run=d.mine&&(d.now||d.next.length),wait=d.plan.length,list=wait?d.plan:run?[d.now,...d.next].filter(Boolean):[];$('plan').hidden=!list.length;$('plan').className=wait?'':'live';set('ph',wait?'Ready to fly this?':'Flying this');$('yn').hidden=!wait;
+const h=list.map((x,i)=>'<li'+(run&&!wait&&!i?' class="now"':'')+'>'+safe(x)+'</li>').join('');if($('steps').dataset.h!==h){$('steps').dataset.h=h;$('steps').innerHTML=h;$('log').scrollTop=1e9}
+$('deep').hidden=!d.map||!d.fps;if(d.map&&$('deep').dataset.m!==d.map){$('deep').dataset.m=d.map;$('deep').src='data:image/jpeg;base64,'+d.map}
+draw(d.fps?d:{doors:[],things:[]});const r=d.room||{};set('rw',!d.fps?'Shows where the drone is once there\u2019s video.':r.words||'Looking for something it knows...');$('ra').toggleAttribute('hidden',r.x==null||r.heading==null||!d.fps);if(r.x!=null&&r.heading!=null)$('ra').setAttribute('transform','translate('+r.x+' '+-r.y+') rotate('+r.heading+')');set('time',d.state==='flying'?Math.floor(d.seconds/60)+':'+String(d.seconds%60).padStart(2,'0'):'');
+tryThese(down?['Stop','Follow me','Go back','Land']:d.graded?['That worked','That missed','What do you see?']:['Go through the door and land','Check on the dog','Explore the house']);
+const cw=(d.crew||[]).map(c=>'<p><b>'+safe(c.name)+'</b><br><span class="soft">'+safe(c.doing)+'</span></p>').join('');if($('crew').dataset.h!==cw){$('crew').dataset.h=cw;$('crew').innerHTML=cw}
+const q=d.learned;set('l1',!q.flights?'It hasn\'t studied any flights yet.':'Studied '+q.flights+' flights. '+(q.better?'It guesses its own slide '+Math.round(q.better[0]*100)+'% better than not learning'+(q.using?'.':', which isn\'t enough to use yet.'):''));set('l2',q.tries?'Doorways tried: '+q.tries+', worked: '+q.worked+'.':'No doorways tried for real yet, so it\'s going by the simulator.');set('l3','Best bet now: '+Object.entries(q.best).map(([k,v])=>k+', '+v).join('. ')+'.');$('t').placeholder=d.thinking?'Thinking...':'Tell it what to do'}catch(e){if(++miss>4){set('s','The black window was closed. Open RUN DASHBOARD again.');$('novid').hidden=false;set('nv','The drone program is closed');set('nv2','Open RUN DASHBOARD again.')}}busy=false}
+const names={0:'front',90:'right',180:'behind',270:'left'};
+function tape(h){let s='';for(let a=-60;a<=60;a+=1){const v=((Math.round(h)+a)%360+360)%360;if(v%15)continue;const x=(a+Math.round(h)-h)*2.1;s+='<path d="M'+x+' 0v'+(v%90?8:12)+'" stroke="#fff" stroke-width="2"/>'+(v%90?'':'<text x="'+x+'" y="31" fill="#fff" font-size="17" text-anchor="middle">'+names[v]+'</text>')}$('tape').innerHTML=s}
+const pc=(v,a,b)=>v?Math.round(Math.abs(v)*100)+'% '+(v>0?a:b):'';
+async function slow(){let d;try{d=await(await fetch('/status')).json()}catch{return}
+$('stale').hidden=!d.outdated;$('osd').toggleAttribute('hidden',!d.where||!d.fps);if(d.where){const w=d.where,ft=(v,a,b)=>Math.abs(v).toFixed(1)+' ft '+(v>=0?a:b);tape(w.heading);set('xy',down?ft(w.y,'forward','back')+', '+ft(w.x,'right','left'):'');if(document.activeElement!==$('fence'))$('fence').value=d.fence}
+set('bat','Flown on this one: '+Math.floor(d.flown/60)+' min '+d.flown%60+' s');set('link',d.drops.length?'Video dropped '+d.drops.length+(d.drops.length===1?' time':' times')+'. Longest '+Math.round(Math.max(...d.drops.map(x=>x[1])))+' s.':'');
+$('auto').hidden=!d.map;if(d.map){const m=d.map,way={0:'the way it faced on the first flight',90:'a quarter turn right of its first direction',180:'the opposite of its first direction',270:'a quarter turn left of its first direction'}[m.face];set('mh',m.spot+': '+m.percent+'% seen, '+m.flights+(m.flights===1?' flight':' flights'));
+set('mp',m.full?'It has looked all the way around. Name a new spot, or fly again for more detail.':m.flights?'Next: set it on the same spot, facing '+way+'. It plans '+m.turns+' turns.':'Set it down in the middle of the space. It plans '+m.turns+' turns for the first flight.');set('ms',m.say);$('open3').hidden=!m.page;const k=m.seen.join();
+if($('cov').dataset.k!==k){$('cov').dataset.k=k;$('cov').innerHTML=m.seen.map((v,i)=>v?'<path d="M0 0L'+[i-.5,i+.5].map(q=>(49*Math.sin(q*Math.PI/12)).toFixed(1)+' '+(-49*Math.cos(q*Math.PI/12)).toFixed(1)).join('L')+'Z"/>':'').join('');$('spots').replaceChildren(...m.spots.map(n=>new Option(n,n)))}}
+const p=d.place;set('here',!p?'Place memory needs RUN SETUP first.':!p.known.length?'No places saved yet.':p.name?(p.sure?'I see: ':'Maybe: ')+p.name:"I don't recognize this view.");
+if(p&&$('gp').dataset.n!==p.known.join('|')){const v=$('gp').value;$('gp').dataset.n=p.known.join('|');$('gp').replaceChildren(...p.known.map(n=>new Option(n,n)));if(p.known.includes(v))$('gp').value=v;$('names').replaceChildren(...p.known.map(n=>new Option(n,n)))}
+trim=d.trim;const ok=d.unlocked&&!d.crashed&&d.fps,ground=d.state==='ground';$('wig').disabled=!(ok&&ground&&d.eyes!==null);$('takeoff').disabled=!(ok&&ground);$('level').disabled=!ground;for(const b of all('.move'))b.disabled=d.state!=='flying';
+const fly=ok&&d.eyes!==null&&d.steer&&(ground||d.state==='flying'&&d.mode==='run');for(const b of all('[data-k]'))b.disabled=!fly||b.dataset.k==='goto'&&!$('gp').value;for(const b of all('[data-m]')){b.setAttribute('aria-checked',d.mode===b.dataset.m);b.disabled=!ground}
+set('cal',d.camera?'Camera is calibrated. Redo it':'Calibrate camera');set('mt',d.mode==='test'?'Takes off, does it, lands. Tries once more if it fails without crashing.':'Does it once, then holds still for your next order. Lands after 3 minutes.');
+const t=Object.entries(d.tally||{}).map(([k,v])=>'<p style="display:flex;justify-content:space-between"><span>'+safe(k)+'</span><b>'+v[0]+' of '+v[1]+'</b></p>').join('');$('tl').hidden=!t;if($('tally').dataset.h!==t){$('tally').dataset.h=t;$('tally').innerHTML=t}
+set('eye',d.eyes===null?'Self-flying needs RUN SETUP first, on normal Wi-Fi.':!d.fps?'No video yet.':d.dark?'Dark: light '+d.light+', needs 55.':d.eyes<40?'View is too plain or dark ('+d.eyes+' points).':'View is good ('+d.eyes+' points).'+(d.steer?'':' Do the wiggle test next.'));
+set('tr','Correcting: '+([pc(trim[0],'right','left'),pc(trim[1],'forward','back')].filter(Boolean).join(', ')||'none'));set('rec',d.recording?'Stop recording':'Record');$('rec').className=d.recording?'on':''}
+async function room(){try{const d=await(await fetch('/agent/room')).json();if(!d.dots.length)return setTimeout(room,3000);const w=d.door/2;
+$('rd').innerHTML='<path d="'+d.dots.map(p=>'M'+p[0]+' '+-p[1]+'h.07').join('')+'" stroke="#7fa6d6" stroke-width=".07"/><path d="M-6 0H'+-w+'M'+w+' 0H3" stroke="#f2f7ff" stroke-width=".12"/><path d="M'+-w+' 0H'+w+'" stroke="#5fe8b5" stroke-width=".22"/><text x="0" y="-.45" font-size=".62" fill="#5fe8b5" text-anchor="middle">door</text><text x="-6.6" y="-3.6" font-size=".62" fill="#b4cbe8">hall</text>'+d.things.map(t=>'<circle cx="'+t[1]+'" cy="'+-t[2]+'" r=".14" fill="#ffd08a"/><text x="'+(t[1]-.3)+'" y="'+(.2-t[2])+'" font-size=".58" fill="#ffd08a" text-anchor="end">'+safe(t[0])+'</text>').join('');$('rm').hidden=false}catch{setTimeout(room,3000)}}
+room();setInterval(tick,250);setInterval(slow,500);tick();slow()
+</script></html>
