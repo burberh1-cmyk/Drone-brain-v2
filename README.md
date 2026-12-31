@@ -38,12 +38,13 @@ The AI's sight needs three model files in `code`. Without them you can still fly
 
 ## Tests
 
-`python -m unittest discover tests` needs no drone.
+`python -m unittest discover tests` and `python tests/pretend_drone.py` need no drone.
 
 ## Where things are
 
 - `code`: the programs, and `DEBUG_NOTES.md`
 - `ROADMAP.md`: the build plan
+- `CLAUDE.md`, `CONTEXT.md` and `icm`: a map for AI assistants working on the code
 
 ## License
 

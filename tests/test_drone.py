@@ -1,5 +1,6 @@
 """Safety checks that need no drone and no video. Run from the project folder:  python -m unittest discover tests"""
 import os
+import re
 import socket
 import sys
 import tempfile
@@ -206,6 +207,32 @@ class Rest(unittest.TestCase):
         time.sleep(0.2)
         agent_job.MODELS = old
         self.assertIn("nope.onnx", s.trouble)
+
+
+class Map(unittest.TestCase):
+    """The notes an AI finds its way by must match what is really here."""
+    ROOT = os.path.dirname(CODE)
+
+    def read(self, *path):
+        with open(os.path.join(self.ROOT, *path), encoding="utf-8") as f:
+            return f.read()
+
+    def test_every_code_file_is_on_the_map(self):
+        text = self.read("code", "CONTEXT.md")
+        for name in sorted(os.listdir(CODE)):
+            if name.endswith((".py", ".html", ".json", ".md")) and name != "CONTEXT.md" and not name.startswith("fly_"):
+                self.assertIn(f"`{name}`", text)
+
+    def test_every_file_the_map_names_exists(self):
+        notes = ["CLAUDE.md", "CONTEXT.md", "code/CONTEXT.md", "icm/STATUS.md"]
+        for folder, _, files in os.walk(os.path.join(self.ROOT, "icm")):
+            notes += [os.path.relpath(os.path.join(folder, f), self.ROOT) for f in files if f.endswith(".md")]
+        for note in notes:
+            for name in re.findall(r"`([\w./ -]+\.(?:py|md|html|bat)|icm/[\w/-]+)`", self.read(*note.replace("\\", "/").split("/"))):
+                if "NN-" in name or "YYYY" in name or name.startswith("python "):
+                    continue
+                places = [name, "code/" + name]
+                self.assertTrue(any(os.path.exists(os.path.join(self.ROOT, *p.split("/"))) for p in places), f"{note} names {name}")
 
 
 if __name__ == "__main__":
